@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>몽몽이의 기후 & 인구 대모험</title>
+<style>
+  :root{
+    --purple:#2b1055;
+    --purple2:#4b2e83;
+    --pink:#ff6ec7;
+    --cyan:#4cc9f0;
+    --yellow:#ffd23f;
+    --green:#06d6a0;
+    --orange:#ff8c42;
+    --dark:#1a0e33;
+    --paper:#fff8ec;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;padding:0;height:100%;
+    font-family:'Trebuchet MS','Malgun Gothic',sans-serif;
+    background:
+      radial-gradient(circle at 20% 20%, #7c3aed44 0%, transparent 40%),
+      radial-gradient(circle at 80% 80%, #06d6a044 0%, transparent 40%),
+      linear-gradient(160deg,var(--purple) 0%, var(--purple2) 45%, #1e1147 100%);
+    color:var(--paper);
+    overflow-x:hidden;
+    min-height:100vh;
+    image-rendering: pixelated;
+  }
+  .pixel-font{
+    font-family:'Trebuchet MS','Malgun Gothic',sans-serif;
+    font-weight:900;
+    letter-spacing:1px;
+    text-shadow:
+      2px 2px 0 #00000055,
+      0 0 12px currentColor;
+  }
+  #app{
+    max-width:720px;
+    margin:0 auto;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    padding:14px 14px 32px;
+  }
+  .screen{display:none;flex-direction:column;flex:1;animation:fadeIn .4s ease;}
+  .screen.active{display:flex;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+  /* ---------- stars bg ---------- */
+  .stars-bg{
+    position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:
+      radial-gradient(2px 2px at 10% 20%, #ffffffaa 50%, transparent 51%),
+      radial-gradient(2px 2px at 80% 10%, #ffffff88 50%, transparent 51%),
+      radial-gradient(3px 3px at 60% 70%, #ffffffcc 50%, transparent 51%),
+      radial-gradient(2px 2px at 30% 85%, #ffffff77 50%, transparent 51%),
+      radial-gradient(2px 2px at 90% 60%, #ffffff99 50%, transparent 51%),
+      radial-gradient(2px 2px at 45% 40%, #ffffff66 50%, transparent 51%);
+    background-repeat:repeat;background-size:220px 220px;
+    animation:twinkle 3s infinite alternate;
+  }
+  @keyframes twinkle{from{opacity:.5}to{opacity:1}}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    display:flex;justify-content:space-between;align-items:center;
+    margin-bottom:10px;position:relative;z-index:2;
+  }
+  .badge{
+    background:var(--dark);
+    border:3px solid var(--yellow);
+    border-radius:12px;
+    padding:6px 12px;
+    font-size:13px;
+    font-weight:800;
+    display:flex;align-items:center;gap:6px;
+    box-shadow:0 4px 0 #00000066;
+  }
+  .icon-btn{
+    background:var(--dark);
+    border:3px solid var(--cyan);
+    border-radius:12px;
+    color:var(--paper);
+    width:40px;height:40px;
+    font-size:18px;
+    cursor:pointer;
+    box-shadow:0 4px 0 #00000066;
+    transition:transform .1s;
+  }
+  .icon-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #00000066;}
+
+  /* ---------- buttons ---------- */
+  .btn{
+    font-family:inherit;
+    font-weight:900;
+    font-size:16px;
+    color:var(--dark);
+    background:linear-gradient(180deg,var(--yellow),#ffb400);
+    border:none;
+    border-bottom:5px solid #b3760a;
+    border-radius:14px;
+    padding:14px 22px;
+    cursor:pointer;
+    box-shadow:0 6px 14px #00000044;
+    transition:transform .08s, box-shadow .08s;
+  }
+  .btn:active{transform:translateY(4px);border-bottom-width:1px;}
+  .btn.secondary{
+    background:linear-gradient(180deg,var(--cyan),#2196c9);
+    border-bottom-color:#0c5f7d;
+    color:#04222e;
+  }
+  .btn.pink{
+    background:linear-gradient(180deg,var(--pink),#e0459f);
+    border-bottom-color:#8a1d63;
+    color:#3a0a26;
+  }
+  .btn.green{
+    background:linear-gradient(180deg,var(--green),#04a67f);
+    border-bottom-color:#036048;
+    color:#012e22;
+  }
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+
+  /* ---------- title screen ---------- */
+  #screen-title{align-items:center;justify-content:center;text-align:center;gap:18px;z-index:2;}
+  .game-logo{
+    font-size:30px;
+    line-height:1.35;
+    color:var(--yellow);
+    -webkit-text-stroke:1.5px var(--dark);
+  }
+  .game-logo small{
+    display:block;font-size:15px;color:var(--cyan);-webkit-text-stroke:1px var(--dark);margin-top:4px;
+  }
+  .subtitle{
+    font-size:13px;
+    background:#00000055;
+    padding:8px 14px;
+    border-radius:10px;
+    max-width:320px;
+    line-height:1.6;
+  }
+
+  /* ---------- mascot ---------- */
+  .mascot-wrap{position:relative;width:150px;height:150px;margin:6px auto;}
+  .mascot-wrap.bounce{animation:bounce 1.6s ease-in-out infinite;}
+  @keyframes bounce{0%,100%{transform:translateY(0) rotate(-2deg);}50%{transform:translateY(-12px) rotate(2deg);}}
+  .mascot-wrap.happy{animation:happyhop .35s ease-in-out 3;}
+  @keyframes happyhop{0%,100%{transform:translateY(0) scale(1);}50%{transform:translateY(-18px) scale(1.08);}}
+  .mascot-wrap.sad{animation:shake .4s ease-in-out;}
+  @keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-8px) rotate(-4deg);}75%{transform:translateX(8px) rotate(4deg);}}
+
+  .speech{
+    position:relative;
+    background:var(--paper);
+    color:var(--dark);
+    border-radius:16px;
+    padding:10px 16px;
+    font-size:13px;
+    font-weight:700;
+    max-width:280px;
+    margin:0 auto;
+    box-shadow:0 4px 0 #0000002e;
+  }
+  .speech:after{
+    content:"";position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);
+    border-width:10px 8px 0 8px;border-style:solid;border-color:var(--paper) transparent transparent transparent;
+  }
+
+  /* ---------- map screen ---------- */
+  .map-title{text-align:center;font-size:18px;color:var(--yellow);margin:4px 0 14px;}
+  .stage-path{
+    position:relative;
+    display:flex;flex-direction:column;gap:14px;
+    z-index:2;
+  }
+  .stage-node{
+    display:flex;align-items:center;gap:14px;
+    background:linear-gradient(135deg,#ffffff14,#ffffff05);
+    border:3px solid #ffffff33;
+    border-radius:18px;
+    padding:12px 14px;
+    cursor:pointer;
+    transition:transform .12s, border-color .12s, background .12s;
+    position:relative;
+  }
+  .stage-node:hover{transform:translateX(4px);border-color:var(--cyan);}
+  .stage-node.locked{opacity:.45;cursor:not-allowed;}
+  .stage-node.locked:hover{transform:none;border-color:#ffffff33;}
+  .stage-num{
+    width:52px;height:52px;flex:0 0 52px;
+    border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:24px;
+    background:var(--dark);
+    border:3px solid var(--yellow);
+  }
+  .stage-info{flex:1;}
+  .stage-info .t{font-weight:800;font-size:14.5px;}
+  .stage-info .stars{font-size:13px;margin-top:3px;color:var(--yellow);}
+  .odd-align{align-self:flex-end;flex-direction:row-reverse;text-align:right;}
+
+  /* ---------- quiz screen ---------- */
+  .quiz-header{display:flex;flex-direction:column;gap:8px;margin-bottom:14px;z-index:2;}
+  .progressbar-outer{
+    width:100%;height:16px;background:#00000055;border-radius:10px;overflow:hidden;border:2px solid #ffffff33;
+  }
+  .progressbar-inner{
+    height:100%;background:linear-gradient(90deg,var(--green),var(--cyan));
+    width:0%;transition:width .35s ease;
+  }
+  .hearts{display:flex;gap:4px;font-size:18px;}
+  .qcard{
+    background:var(--paper);
+    color:var(--dark);
+    border-radius:22px;
+    padding:20px 18px;
+    box-shadow:0 8px 0 #00000033;
+    margin-bottom:16px;
+    z-index:2;
+  }
+  .qcard .cat{
+    display:inline-block;
+    font-size:11px;font-weight:800;
+    background:var(--pink);color:#fff;
+    padding:3px 10px;border-radius:20px;margin-bottom:8px;
+  }
+  .qcard h3{margin:4px 0 0;font-size:17px;line-height:1.5;}
+  .options{display:flex;flex-direction:column;gap:10px;z-index:2;}
+  .opt{
+    text-align:left;
+    font-family:inherit;
+    font-size:14.5px;
+    font-weight:700;
+    color:var(--dark);
+    background:var(--paper);
+    border:none;
+    border-bottom:5px solid #d8cdb4;
+    border-radius:14px;
+    padding:13px 16px;
+    cursor:pointer;
+    transition:transform .08s, background .15s, border-color .15s;
+    display:flex;align-items:center;gap:10px;
+  }
+  .opt:active{transform:translateY(3px);}
+  .opt .tag{
+    width:24px;height:24px;border-radius:50%;background:#00000012;
+    display:flex;align-items:center;justify-content:center;font-size:12px;flex:0 0 24px;
+  }
+  .opt.correct{background:#bdf7d8;border-bottom-color:#1fa869;}
+  .opt.wrong{background:#ffd4d4;border-bottom-color:#e05555;}
+  .opt.disabled{cursor:default;}
+  .opt.dim{opacity:.55;}
+
+  .feedback{
+    z-index:2;
+    text-align:center;
+    font-weight:800;
+    font-size:14px;
+    min-height:20px;
+    margin-bottom:8px;
+  }
+  .explain-box{
+    z-index:2;
+    background:#00000055;
+    border-left:4px solid var(--cyan);
+    padding:10px 14px;
+    border-radius:8px;
+    font-size:13px;
+    line-height:1.5;
+    margin-bottom:12px;
+  }
+
+  /* ---------- result screens ---------- */
+  #screen-stageresult, #screen-final{align-items:center;justify-content:center;text-align:center;gap:14px;z-index:2;}
+  .big-stars{font-size:44px;letter-spacing:6px;}
+  .result-title{font-size:22px;color:var(--yellow);}
+  .stat-row{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:6px 0;}
+  .stat-chip{
+    background:#00000055;border:2px solid #ffffff33;border-radius:12px;
+    padding:8px 14px;font-size:13px;font-weight:700;
+  }
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+
+  .confetti{
+    position:fixed;top:-20px;z-index:50;font-size:20px;pointer-events:none;
+    animation:fall linear forwards;
+  }
+  @keyframes fall{to{transform:translateY(110vh) rotate(360deg);opacity:0.2;}}
+
+  footer.credits{text-align:center;font-size:11px;opacity:.5;margin-top:10px;z-index:2;}
+
+  @media (max-width:420px){
+    .game-logo{font-size:24px;}
+    .qcard h3{font-size:15.5px;}
+  }
+</style>
+</head>
+<body>
+<div class="stars-bg"></div>
+<div id="app">
+
+  <!-- TOP BAR (shown outside title) -->
+  <div class="topbar" id="topbar" style="display:none;">
+    <div class="badge">⭐ <span id="totalStarsLabel">0</span> / 24</div>
+    <div class="badge" id="stageLabelBadge" style="display:none;">📍 <span id="stageLabelText">-</span></div>
+    <button class="icon-btn" id="muteBtn" title="소리 켜기/끄기">🔊</button>
+  </div>
+
+  <!-- TITLE SCREEN -->
+  <div class="screen active" id="screen-title">
+    <div class="mascot-wrap bounce" id="titleMascot"></div>
+    <div class="game-logo pixel-font">몽몽이의<br>기후 &amp; 인구 대모험<small>5학년 사회 2단원 완전정복!</small></div>
+    <div class="subtitle">기후, 자연재해, 인구 분포까지!<br>8개의 스테이지를 모두 깨고<br>사회 마스터 별을 모아보자 ⭐</div>
+    <button class="btn" id="startBtn">🚀 게임 시작!</button>
+    <div style="font-size:11px;opacity:.6;">소리를 켜면 레트로 배경음이 함께해요 🎵</div>
+  </div>
+
+  <!-- MAP SCREEN -->
+  <div class="screen" id="screen-map">
+    <div class="mascot-wrap" id="mapMascot" style="width:90px;height:90px;margin-bottom:2px;"></div>
+    <div class="speech" id="mapSpeech" style="margin-bottom:14px;">가고 싶은 스테이지를 골라봐!</div>
+    <div class="map-title pixel-font">🗺️ 스테이지 선택</div>
+    <div class="stage-path" id="stagePath"></div>
+    <footer class="credits">Made with 🩵 for 5학년 사회 시간</footer>
+  </div>
+
+  <!-- QUIZ SCREEN -->
+  <div class="screen" id="screen-quiz">
+    <div class="mascot-wrap" id="quizMascot" style="width:76px;height:76px;margin:0 auto 6px;"></div>
+    <div class="quiz-header">
+      <div class="progressbar-outer"><div class="progressbar-inner" id="progressBar"></div></div>
+      <div class="hearts" id="hearts"></div>
+    </div>
+    <div class="qcard">
+      <span class="cat" id="qCategory">기후</span>
+      <h3 id="qText">질문 내용</h3>
+    </div>
+    <div class="options" id="optionsWrap"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="explain-box" id="explainBox" style="display:none;"></div>
+    <div style="text-align:center;z-index:2;">
+      <button class="btn secondary" id="nextBtn" style="display:none;">다음 문제 ▶</button>
+    </div>
+  </div>
+
+  <!-- STAGE RESULT SCREEN -->
+  <div class="screen" id="screen-stageresult">
+    <div class="mascot-wrap happy" id="resultMascot"></div>
+    <div class="result-title pixel-font" id="resultTitle">스테이지 클리어!</div>
+    <div class="big-stars" id="resultStars">⭐⭐⭐</div>
+    <div class="stat-row">
+      <div class="stat-chip" id="resultScoreChip">정답 5 / 5</div>
+    </div>
+    <div class="btn-row">
+      <button class="btn secondary" id="retryStageBtn">🔁 다시 풀기</button>
+      <button class="btn" id="mapBtn">🗺️ 지도로</button>
+    </div>
+  </div>
+
+  <!-- FINAL SCREEN -->
+  <div class="screen" id="screen-final">
+    <div class="mascot-wrap happy" id="finalMascot"></div>
+    <div class="result-title pixel-font">🎉 사회 마스터 달성! 🎉</div>
+    <div class="subtitle" id="finalMsg">기후와 인구 분포, 완전히 마스터했어요!</div>
+    <div class="big-stars" id="finalStars">⭐ 24 / 24</div>
+    <div class="btn-row">
+      <button class="btn green" id="restartBtn">🔄 처음부터 다시</button>
+      <button class="btn secondary" id="finalMapBtn">🗺️ 지도 보기</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* =========================================================
+   MASCOT SVGs (cute, colorful)
+   ========================================================= */
+function cloudMascotSVG(mood){
+  // mood: 'idle' | 'happy' | 'sad'
+  let mouth = '<path d="M62 92 Q75 102 88 92" stroke="#3a2a55" stroke-width="4" fill="none" stroke-linecap="round"/>';
+  if(mood==='happy') mouth = '<path d="M58 90 Q75 112 92 90" stroke="#3a2a55" stroke-width="4" fill="none" stroke-linecap="round"/>';
+  if(mood==='sad') mouth = '<path d="M60 100 Q75 88 90 100" stroke="#3a2a55" stroke-width="4" fill="none" stroke-linecap="round"/>';
+  let eyes = mood==='sad'
+    ? '<line x1="56" y1="74" x2="66" y2="82" stroke="#3a2a55" stroke-width="4" stroke-linecap="round"/><line x1="66" y1="74" x2="56" y2="82" stroke="#3a2a55" stroke-width="4" stroke-linecap="round"/><line x1="84" y1="74" x2="94" y2="82" stroke="#3a2a55" stroke-width="4" stroke-linecap="round"/><line x1="94" y1="74" x2="84" y2="82" stroke="#3a2a55" stroke-width="4" stroke-linecap="round"/>'
+    : '<circle cx="61" cy="78" r="6.5" fill="#2b1a3d"/><circle cx="63" cy="76" r="2" fill="#fff"/><circle cx="89" cy="78" r="6.5" fill="#2b1a3d"/><circle cx="91" cy="76" r="2" fill="#fff"/>';
+  return `
+  <svg viewBox="0 0 150 150" width="100%" height="100%">
+    <ellipse cx="75" cy="115" rx="46" ry="8" fill="#00000022"/>
+    <g>
+      <path d="M35 90 
+               C15 90 15 62 35 60
+               C35 38 65 32 78 46
+               C92 30 118 42 112 62
+               C132 62 132 90 112 90
+               Z" fill="#8ee8ff" stroke="#2b1a3d" stroke-width="4"/>
+      <circle cx="48" cy="86" r="9" fill="#ff9fd6" opacity="0.7"/>
+      <circle cx="104" cy="86" r="9" fill="#ff9fd6" opacity="0.7"/>
+      ${eyes}
+      ${mouth}
+      <circle cx="30" cy="50" r="4" fill="#ffd23f"/>
+      <circle cx="122" cy="46" r="3" fill="#ffd23f"/>
+      <circle cx="115" cy="30" r="2.5" fill="#ff6ec7"/>
+    </g>
+  </svg>`;
+}
+function foxMascotSVG(mood){
+  let mouth = '<path d="M65 96 Q75 103 85 96" stroke="#5a2d16" stroke-width="4" fill="none" stroke-linecap="round"/>';
+  if(mood==='happy') mouth = '<path d="M60 92 Q75 110 90 92" stroke="#5a2d16" stroke-width="4" fill="none" stroke-linecap="round"/>';
+  if(mood==='sad') mouth = '<path d="M63 100 Q75 90 87 100" stroke="#5a2d16" stroke-width="4" fill="none" stroke-linecap="round"/>';
+  let eyes = mood==='sad'
+    ? '<line x1="58" y1="76" x2="68" y2="84" stroke="#3a2a1d" stroke-width="4" stroke-linecap="round"/><line x1="68" y1="76" x2="58" y2="84" stroke="#3a2a1d" stroke-width="4" stroke-linecap="round"/><line x1="82" y1="76" x2="92" y2="84" stroke="#3a2a1d" stroke-width="4" stroke-linecap="round"/><line x1="92" y1="76" x2="82" y2="84" stroke="#3a2a1d" stroke-width="4" stroke-linecap="round"/>'
+    : '<circle cx="63" cy="80" r="6" fill="#2b1a0d"/><circle cx="65" cy="78" r="2" fill="#fff"/><circle cx="87" cy="80" r="6" fill="#2b1a0d"/><circle cx="89" cy="78" r="2" fill="#fff"/>';
+  return `
+  <svg viewBox="0 0 150 150" width="100%" height="100%">
+    <ellipse cx="75" cy="118" rx="44" ry="8" fill="#00000022"/>
+    <path d="M40 30 L55 55 L30 58 Z" fill="#ff8c42" stroke="#2b1a0d" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M110 30 L95 55 L120 58 Z" fill="#ff8c42" stroke="#2b1a0d" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M44 34 L52 50 L38 51 Z" fill="#ffd9b8"/>
+    <path d="M106 34 L98 50 L112 51 Z" fill="#ffd9b8"/>
+    <circle cx="75" cy="80" r="42" fill="#ff8c42" stroke="#2b1a0d" stroke-width="4"/>
+    <path d="M50 95 Q75 118 100 95 Q90 108 75 108 Q60 108 50 95Z" fill="#fff6ea" stroke="#2b1a0d" stroke-width="3"/>
+    <circle cx="50" cy="88" r="8" fill="#ff9fd6" opacity="0.7"/>
+    <circle cx="100" cy="88" r="8" fill="#ff9fd6" opacity="0.7"/>
+    ${eyes}
+    <ellipse cx="75" cy="90" rx="4.5" ry="3.5" fill="#3a2a1d"/>
+    ${mouth}
+  </svg>`;
+}
+function setMascot(el, type, mood){
+  el.innerHTML = type==='fox' ? foxMascotSVG(mood) : cloudMascotSVG(mood);
+}
+
+/* =========================================================
+   AUDIO (Web Audio API — chiptune bgm + sfx, no external files)
+   ========================================================= */
+let actx = null;
+let muted = false;
+let bgmTimer = null;
+let bgmStep = 0;
+const bgmNotes = [392,440,523,440, 392,349,392,523, 440,494,587,494, 440,392,349,330];
+function ensureAudio(){
+  if(!actx){
+    try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ actx=null; }
+  }
+  if(actx && actx.state==='suspended') actx.resume();
+}
+function tone(freq, dur, type='square', vol=0.06, delay=0){
+  if(!actx || muted) return;
+  const t0 = actx.currentTime + delay;
+  const osc = actx.createOscillator();
+  const gain = actx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t0);
+  gain.gain.setValueAtTime(0, t0);
+  gain.gain.linearRampToValueAtTime(vol, t0+0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+  osc.connect(gain).connect(actx.destination);
+  osc.start(t0);
+  osc.stop(t0+dur+0.02);
+}
+function playClick(){ ensureAudio(); tone(660,0.06,'square',0.05); }
+function playCorrect(){ ensureAudio(); tone(523,0.09,'square',0.07,0); tone(659,0.09,'square',0.07,0.08); tone(784,0.14,'square',0.08,0.16); }
+function playWrong(){ ensureAudio(); tone(180,0.16,'sawtooth',0.06,0); tone(140,0.22,'sawtooth',0.06,0.1); }
+function playFanfare(){
+  ensureAudio();
+  const seq=[523,523,523,659,784,784,659,784,880];
+  seq.forEach((f,i)=>tone(f,0.16,'square',0.07,i*0.13));
+}
+function startBGM(){
+  if(!actx || muted) return;
+  stopBGM();
+  function step(){
+    if(muted){ bgmTimer=setTimeout(step,220); return; }
+    const f = bgmNotes[bgmStep % bgmNotes.length];
+    tone(f,0.18,'triangle',0.035,0);
+    if(bgmStep % 4 === 0) tone(f/2,0.2,'square',0.02,0);
+    bgmStep++;
+    bgmTimer = setTimeout(step, 220);
+  }
+  step();
+}
+function stopBGM(){ if(bgmTimer){ clearTimeout(bgmTimer); bgmTimer=null; } }
+
+/* =========================================================
+   QUIZ DATA (from 사회 2단원 정리)
+   ========================================================= */
+const stagesData = [
+  { title:"1. 기후가 뭐예요?", icon:"☁️", cat:"기후 기초", mascot:"cloud",
+    questions:[
+      {q:"짧은 시간 동안의 대기 상태를 무엇이라고 할까요?", options:["날씨","기후","계절","등온선"], a:0,
+       ex:"날씨는 '오늘', '지금'처럼 짧은 시간 동안의 대기 상태를 말해요."},
+      {q:"오랜 기간 한 지역에서 나타나는 평균적이고 종합적인 대기 상태는?", options:["기온","기후","강수","바람"], a:1,
+       ex:"기후는 오랜 기간에 걸쳐 나타나는 평균적인 대기 상태예요. 예) 사계절이 나타남"},
+      {q:"다음 중 기후를 구성하는 3요소가 아닌 것은 무엇일까요?", options:["기온","강수","바람","인구"], a:3,
+       ex:"기후의 3요소는 기온·강수·바람이에요. 인구는 기후 요소가 아니랍니다!"},
+      {q:"공기가 움직이는 현상을 무엇이라고 할까요?", options:["강수","바람","기온","황사"], a:1,
+       ex:"바람은 공기가 움직이는 현상을 말해요."},
+      {q:"기후는 사람들의 의식주 생활뿐 아니라 무엇에도 영향을 줄까요?", options:["산업 발전","게임 순위","우주 탐사","교통 신호"], a:0,
+       ex:"기후는 의식주 생활은 물론 산업 발전에도 큰 영향을 줘요."}
+    ]
+  },
+  { title:"2. 계절별 기후 특징", icon:"🌦️", cat:"계절과 기후", mascot:"cloud",
+    questions:[
+      {q:"여름에는 덥고 습한 바람이 어느 쪽에서 불어올까요?", options:["북쪽","남쪽","동쪽","서쪽"], a:1,
+       ex:"여름에는 남쪽에서 덥고 습한 바람이 불어와요."},
+      {q:"겨울에는 차고 건조한 바람이 어느 쪽에서 불어올까요?", options:["북서쪽","남동쪽","정남쪽","정동쪽"], a:0,
+       ex:"겨울에는 북서쪽에서 차고 건조한 바람이 불어와요."},
+      {q:"지도에서 기온이 같은 곳을 연결한 선을 무엇이라고 할까요?", options:["등고선","등온선","해안선","경계선"], a:1,
+       ex:"등온선은 지도에서 기온이 같은 곳을 연결한 선이에요."},
+      {q:"우리나라는 어느 쪽으로 갈수록 기온이 높아질까요?", options:["북쪽","남쪽","동쪽","서쪽"], a:1,
+       ex:"남쪽으로 갈수록 기온이 높아지고, 연 강수량도 대체로 많아져요."},
+      {q:"연 강수량의 절반 이상이 내리는 계절은 언제일까요?", options:["봄","여름","가을","겨울"], a:1,
+       ex:"우리나라는 여름에 연 강수량의 절반 이상이 집중돼요."},
+      {q:"단풍놀이를 즐기고 곡식과 과일을 거두는 계절은?", options:["봄","여름","가을","겨울"], a:2,
+       ex:"가을에는 단풍놀이를 즐기고 곡식과 과일을 거둬요."}
+    ]
+  },
+  { title:"3. 자연재해 알아보기", icon:"🌪️", cat:"자연재해", mascot:"cloud",
+    questions:[
+      {q:"중국·몽골 사막의 모래먼지가 바람을 타고 날아오는 봄철 현상은?", options:["황사","폭염","한파","태풍"], a:0,
+       ex:"황사는 중국이나 몽골 사막에서 발생한 모래먼지가 날아와 가라앉는 현상이에요."},
+      {q:"오랫동안 비가 오지 않거나 매우 적게 오는 현상은?", options:["가뭄","호우","폭설","홍수"], a:0,
+       ex:"가뭄은 오랫동안 비가 오지 않는 기간이 지속되는 현상이에요."},
+      {q:"대체로 남서쪽에서 북동쪽으로 이동하며 강한 비바람을 몰고 오는 여름~초가을 재해는?", options:["황사","한파","태풍","폭설"], a:2,
+       ex:"태풍은 남서쪽에서 북동쪽으로 진행하며 많은 비와 강한 바람을 몰고 와요."},
+      {q:"짧은 시간 동안 눈이 많이 내리는 현상을 무엇이라 할까요?", options:["폭설(대설)","한파","가뭄","황사"], a:0,
+       ex:"짧은 시간 눈이 많이 내리는 현상은 폭설(대설)이에요."},
+      {q:"기온이 갑자기 내려가면서 발생하는 겨울철 추위는?", options:["폭염","한파","호우","황사"], a:1,
+       ex:"한파는 기온이 갑자기 내려가며 발생하는 추위예요."},
+      {q:"자연재해를 미리 주의시키기 위해 제공하는 정보를 무엇이라 할까요?", options:["긴급재난문자","기상특보","행동요령","일기예보"], a:1,
+       ex:"기상특보는 자연재해를 주의시키기 위해 제공하는 정보예요. (긴급재난문자와 함께 안내돼요)"}
+    ]
+  },
+  { title:"4. 기후변화와 대응", icon:"🌍", cat:"기후변화", mascot:"cloud",
+    questions:[
+      {q:"기후 변화의 주요 원인은 인간 활동으로 인한 무엇의 심화 때문일까요?", options:["지구온난화","도시화","산업화","사막화"], a:0,
+       ex:"인간 활동으로 지구온난화가 심해지면서 기후 변화가 나타나요."},
+      {q:"기후 변화로 길이가 길어지는 계절은 무엇일까요?", options:["봄","여름","가을","겨울"], a:1,
+       ex:"기후 변화로 여름은 길어지고 겨울은 짧아지고 있어요."},
+      {q:"2015년 세계가 기후변화 대응을 위해 채택한 협정은?", options:["교토의정서","파리협정","런던협약","서울선언"], a:1,
+       ex:"2015년 세계는 파리협정을 채택했어요."},
+      {q:"기후변화를 막으려는 모든 노력을 무엇이라 부를까요?", options:["기후행동","환경운동","녹색성장","탄소중립"], a:0,
+       ex:"기후행동은 기후변화를 막으려는 모든 노력으로, 누구나 참여할 수 있어요."},
+      {q:"기업이 실천할 수 있는 기후행동으로 알맞은 것은?", options:["친환경 재료 이용","오염 물질 배출 늘리기","일회용품 사용 확대","무분별한 벌목"], a:0,
+       ex:"기업은 친환경 재료를 이용하고 오염 물질 발생을 억제해요."}
+    ]
+  },
+  { title:"5. 인구 분포란?", icon:"🧑‍🤝‍🧑", cat:"인구 기초", mascot:"fox",
+    questions:[
+      {q:"일정한 지역에 살고 있는 사람의 수를 무엇이라 할까요?", options:["인구","인구밀도","인구분포","인구성장"], a:0,
+       ex:"인구는 일정한 지역에 살고 있는 사람의 수를 말해요."},
+      {q:"인구가 모이거나 흩어져 있는 정도를 무엇이라 할까요?", options:["인구밀도","인구분포","인구구조","인구이동"], a:1,
+       ex:"인구분포는 인구가 모이거나 흩어져 있는 정도예요."},
+      {q:"다음 중 인구 분포에 영향을 주는 '자연환경' 요소가 아닌 것은?", options:["기후","지형","일자리","-"], a:2,
+       ex:"일자리는 인문환경 요소예요. 자연환경에는 기후·지형 등이 있어요."},
+      {q:"일정한 넓이(1㎢) 안에 사는 사람 수를 무엇이라 할까요?", options:["인구밀도","인구분포","인구비율","인구지수"], a:0,
+       ex:"인구밀도는 1㎢ 안에 사는 사람 수로, 인구가 모여있는 정도를 알 수 있어요."},
+      {q:"대체로 도시가 발달한 지역은 인구밀도가 어떨까요?", options:["낮다","높다","항상 같다","알 수 없다"], a:1,
+       ex:"대체로 도시가 발달한 지역이 인구밀도가 높아요."}
+    ]
+  },
+  { title:"6. 우리나라 인구 분포", icon:"🗺️", cat:"인구 변화", mascot:"fox",
+    questions:[
+      {q:"1950~60년대 우리나라 인구 분포는 주로 무엇의 영향을 받았을까요?", options:["자연환경","인문환경","교통망","인터넷"], a:0,
+       ex:"과거에는 자연환경(기후, 지형)의 영향을 크게 받았어요."},
+      {q:"벼농사 중심 사회였던 과거, 인구가 많이 모여 살던 곳은?", options:["동북쪽 산지","남서쪽 평야 지대","제주도 해안","울릉도"], a:1,
+       ex:"기후가 온화하고 평야가 발달한 남서쪽 지역에 인구가 많았어요."},
+      {q:"1960년대 이후 인구 분포는 주로 무엇의 영향을 받게 되었을까요?", options:["자연환경","인문환경(일자리·교통)","날씨","지형만"], a:1,
+       ex:"산업화 이후에는 일자리, 교통 등 인문환경의 영향을 크게 받아요."},
+      {q:"농업 중심에서 공업·서비스업 중심으로 생산 활동이 변하는 현상은?", options:["도시화","산업화","세계화","정보화"], a:1,
+       ex:"산업화는 농업 중심에서 공업, 서비스업 중심으로 변하는 현상이에요."},
+      {q:"오늘날 우리나라 인구의 절반 정도가 집중되어 있는 곳은?", options:["수도권","영남권","호남권","강원권"], a:0,
+       ex:"오늘날 수도권(서울·인천·경기)에 우리나라 인구의 절반 정도가 집중돼 있어요."},
+      {q:"다음 중 수도권에 해당하지 않는 곳은?", options:["서울특별시","인천광역시","경기도","부산광역시"], a:3,
+       ex:"수도권은 서울특별시, 인천광역시, 경기도예요. 부산은 비수도권이에요."},
+      {q:"일자리가 풍부한 수도권에는 어느 연령층 비율이 높을까요?", options:["유소년층","청장년층","노년층","전 연령 동일"], a:1,
+       ex:"수도권은 청장년층(15~64세) 비율이 높고, 비수도권은 노년층 비율이 높아요."}
+    ]
+  },
+  { title:"7. 인구 불균형 문제", icon:"⚖️", cat:"인구 문제", mascot:"fox",
+    questions:[
+      {q:"다음 중 수도권(인구 집중 지역)의 문제가 아닌 것은?", options:["주택 부족","교통·주차 혼잡","빈집과 폐교 증가","쓰레기 증가"], a:2,
+       ex:"빈집과 폐교 증가는 인구가 감소하는 비수도권의 문제예요."},
+      {q:"인구가 감소하는 비수도권에서 나타나는 문제는?", options:["빈집과 폐교 발생","주택 가격 상승","교통 혼잡 심화","일자리 넘침"], a:0,
+       ex:"비수도권은 시설과 일자리가 줄고 빈집·폐교가 발생해요."},
+      {q:"신선한 식품을 손쉽게 구하기 어려운 지역을 무엇이라 할까요?", options:["식품사막","도시공동화","슬럼","식량난"], a:0,
+       ex:"식품사막은 신선 식품을 구하기 어렵거나 장보기가 어려운 지역을 말해요."},
+      {q:"비수도권에서 청장년층이 유출되면 무엇이 부족해질까요?", options:["일손","주택","교통","공원"], a:0,
+       ex:"청장년층이 빠져나가면 일손이 부족해지고 노년층 비율이 높아져요."}
+    ]
+  },
+  { title:"8. 불균형 해결 노력", icon:"🌱", cat:"균형 발전", mascot:"fox",
+    questions:[
+      {q:"일자리를 늘려 수도권 인구를 비수도권으로 유도하는, 공공기관의 무엇일까요?", options:["지방 이전","해외 진출","본사 확장","조직 축소"], a:0,
+       ex:"공공기관의 지방 이전과 혁신도시 유치로 일자리를 늘려요."},
+      {q:"고향이나 관심 지역에 기부하여 균형 발전을 유도하는 제도는?", options:["고향사랑기부제","지역화폐제도","균형발전세","농촌지원금"], a:0,
+       ex:"고향사랑기부제는 고향이나 관심 지역에 기부해 균형 발전을 유도해요."},
+      {q:"인구 감소 지역을 관광지로 활성화하기 위해 발급하는 것은?", options:["디지털 관광 주민증","지역사랑카드","여행바우처","관광패스"], a:0,
+       ex:"디지털 관광 주민증을 발급해 인구 감소 지역을 관광지로 활성화해요."},
+      {q:"지역의 자원과 문화를 활용해 지역만의 매력을 만드는 사업은?", options:["로컬 브랜딩 사업","글로벌 마케팅","도시 재개발","산업 단지 조성"], a:0,
+       ex:"로컬 브랜딩 사업은 지역 자원과 문화를 활용해 매력을 만드는 사업이에요."},
+      {q:"청년의 정착을 지원해 지역 청년 유출을 막는 사업은?", options:["청년 마을 만들기","작은 학교 살리기","혁신도시 지정","고향사랑기부제"], a:0,
+       ex:"청년 마을 만들기는 청년의 정착을 지원해 유출을 막는 사업이에요."}
+    ]
+  }
+];
+
+/* =========================================================
+   STATE
+   ========================================================= */
+const state = {
+  stageStars: new Array(stagesData.length).fill(0),
+  unlocked: new Array(stagesData.length).fill(false),
+  currentStage: 0,
+  qIndex: 0,
+  correctCount: 0,
+  lives: 3,
+  answered: false
+};
+state.unlocked[0] = true;
+
+/* =========================================================
+   DOM refs
+   ========================================================= */
+const screens = {
+  title: document.getElementById('screen-title'),
+  map: document.getElementById('screen-map'),
+  quiz: document.getElementById('screen-quiz'),
+  stageresult: document.getElementById('screen-stageresult'),
+  final: document.getElementById('screen-final')
+};
+const topbar = document.getElementById('topbar');
+const totalStarsLabel = document.getElementById('totalStarsLabel');
+const stageLabelBadge = document.getElementById('stageLabelBadge');
+const stageLabelText = document.getElementById('stageLabelText');
+const muteBtn = document.getElementById('muteBtn');
+
+function showScreen(name){
+  Object.values(screens).forEach(s=>s.classList.remove('active'));
+  screens[name].classList.add('active');
+  topbar.style.display = name==='title' ? 'none' : 'flex';
+  stageLabelBadge.style.display = name==='quiz' ? 'flex' : 'none';
+}
+
+function totalStars(){ return state.stageStars.reduce((a,b)=>a+b,0); }
+function refreshTopbar(){
+  totalStarsLabel.textContent = totalStars();
+}
+
+/* =========================================================
+   TITLE
+   ========================================================= */
+setMascot(document.getElementById('titleMascot'),'cloud','happy');
+document.getElementById('startBtn').addEventListener('click', ()=>{
+  ensureAudio();
+  playClick();
+  startBGM();
+  renderMap();
+  showScreen('map');
+});
+muteBtn.addEventListener('click', ()=>{
+  muted = !muted;
+  muteBtn.textContent = muted ? '🔇' : '🔊';
+  if(!muted){ ensureAudio(); startBGM(); } else { stopBGM(); }
+});
+
+/* =========================================================
+   MAP
+   ========================================================= */
+function renderMap(){
+  refreshTopbar();
+  const wrap = document.getElementById('stagePath');
+  wrap.innerHTML = '';
+  const mascotEl = document.getElementById('mapMascot');
+  setMascot(mascotEl, 'cloud', 'idle');
+  stagesData.forEach((st, idx)=>{
+    const node = document.createElement('div');
+    const locked = !state.unlocked[idx];
+    node.className = 'stage-node' + (locked?' locked':'') + (idx%2===1?' odd-align':'');
+    const starsTxt = '⭐'.repeat(state.stageStars[idx]) + '☆'.repeat(3-state.stageStars[idx]);
+    node.innerHTML = `
+      <div class="stage-num">${locked?'🔒':st.icon}</div>
+      <div class="stage-info">
+        <div class="t">${st.title}</div>
+        <div class="stars">${locked?'잠김':starsTxt}</div>
+      </div>`;
+    if(!locked){
+      node.addEventListener('click', ()=>{
+        playClick();
+        openStage(idx);
+      });
+    }
+    wrap.appendChild(node);
+  });
+  const msgs = [
+    "가고 싶은 스테이지를 골라봐!",
+    "다 풀면 별 24개를 모을 수 있어!",
+    "천천히, 자신있게 풀어보자 😊"
+  ];
+  document.getElementById('mapSpeech').textContent = msgs[Math.floor(Math.random()*msgs.length)];
+}
+document.getElementById('mapBtn').addEventListener('click', ()=>{ playClick(); renderMap(); showScreen('map'); });
+document.getElementById('finalMapBtn').addEventListener('click', ()=>{ playClick(); renderMap(); showScreen('map'); });
+
+/* =========================================================
+   QUIZ
+   ========================================================= */
+function openStage(idx){
+  state.currentStage = idx;
+  state.qIndex = 0;
+  state.correctCount = 0;
+  state.lives = 3;
+  stageLabelText.textContent = stagesData[idx].title;
+  loadQuestion();
+  showScreen('quiz');
+}
+function renderHearts(){
+  const h = document.getElementById('hearts');
+  h.innerHTML = '';
+  for(let i=0;i<3;i++){
+    h.innerHTML += i < state.lives ? '❤️' : '🖤';
+  }
+}
+function loadQuestion(){
+  const stage = stagesData[state.currentStage];
+  const q = stage.questions[state.qIndex];
+  state.answered = false;
+  document.getElementById('progressBar').style.width = `${(state.qIndex/stage.questions.length)*100}%`;
+  renderHearts();
+  setMascot(document.getElementById('quizMascot'), stage.mascot, 'idle');
+  document.getElementById('qCategory').textContent = stage.cat;
+  document.getElementById('qText').textContent = q.q;
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('explainBox').style.display = 'none';
+  document.getElementById('nextBtn').style.display = 'none';
+
+  const wrap = document.getElementById('optionsWrap');
+  wrap.innerHTML = '';
+  const tags = ['🅰️','🅱️','🅲️','🅳️'];
+  q.options.forEach((opt, i)=>{
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.innerHTML = `<span class="tag">${i+1}</span><span>${opt}</span>`;
+    btn.addEventListener('click', ()=>selectOption(i, btn));
+    wrap.appendChild(btn);
+  });
+}
+function selectOption(i, btnEl){
+  if(state.answered) return;
+  state.answered = true;
+  const stage = stagesData[state.currentStage];
+  const q = stage.questions[state.qIndex];
+  const allBtns = document.querySelectorAll('#optionsWrap .opt');
+  allBtns.forEach(b=>b.classList.add('disabled'));
+
+  const feedback = document.getElementById('feedback');
+  const explainBox = document.getElementById('explainBox');
+  const mascotWrap = document.getElementById('quizMascot').parentElement;
+
+  if(i === q.a){
+    btnEl.classList.add('correct');
+    feedback.textContent = '🎉 정답이에요!';
+    feedback.style.color = '#7CFFB2';
+    state.correctCount++;
+    playCorrect();
+    setMascot(document.getElementById('quizMascot'), stage.mascot, 'happy');
+    mascotWrap.classList.add('happy');
+    setTimeout(()=>mascotWrap.classList.remove('happy'), 700);
+    spawnConfetti();
+  } else {
+    btnEl.classList.add('wrong');
+    allBtns[q.a].classList.add('correct');
+    feedback.textContent = '앗, 아쉬워요! 정답을 확인해보자';
+    feedback.style.color = '#FF9E9E';
+    state.lives = Math.max(0, state.lives-1);
+    playWrong();
+    setMascot(document.getElementById('quizMascot'), stage.mascot, 'sad');
+    mascotWrap.classList.add('sad');
+    setTimeout(()=>mascotWrap.classList.remove('sad'), 500);
+    renderHearts();
+  }
+  explainBox.style.display = 'block';
+  explainBox.textContent = '💡 ' + q.ex;
+  document.getElementById('nextBtn').style.display = 'inline-block';
+}
+document.getElementById('nextBtn').addEventListener('click', ()=>{
+  playClick();
+  const stage = stagesData[state.currentStage];
+  state.qIndex++;
+  if(state.qIndex >= stage.questions.length){
+    finishStage();
+  } else {
+    loadQuestion();
+  }
+});
+
+function finishStage(){
+  const stage = stagesData[state.currentStage];
+  const total = stage.questions.length;
+  const ratio = state.correctCount / total;
+  let stars = 1;
+  if(ratio === 1) stars = 3;
+  else if(ratio >= 0.7) stars = 2;
+  else stars = 1;
+
+  if(stars > state.stageStars[state.currentStage]){
+    state.stageStars[state.currentStage] = stars;
+  }
+  if(state.currentStage + 1 < stagesData.length){
+    state.unlocked[state.currentStage+1] = true;
+  }
+  refreshTopbar();
+
+  document.getElementById('resultTitle').textContent =
+    stars === 3 ? '🌟 완벽해요!' : (stars===2 ? '👍 잘했어요!' : '💪 좀 더 해볼까요?');
+  document.getElementById('resultStars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3-stars);
+  document.getElementById('resultScoreChip').textContent = `정답 ${state.correctCount} / ${total}`;
+  setMascot(document.getElementById('resultMascot'), stage.mascot, stars>=2?'happy':'idle');
+
+  if(stars>=2) { playFanfare(); spawnConfetti(18); }
+
+  const allDone = state.stageStars.every(s=>s>0) && state.currentStage === stagesData.length-1;
+  showScreen('stageresult');
+
+}
+document.getElementById('retryStageBtn').addEventListener('click', ()=>{ playClick(); openStage(state.currentStage); });
+
+/* check overall completion whenever returning to map */
+function checkFinal(){
+  if(state.stageStars.every(s=>s>0)){
+    const total = totalStars();
+    document.getElementById('finalStars').textContent = `⭐ ${total} / 24`;
+    let msg = "기후와 인구 분포, 완전히 마스터했어요!";
+    if(total < 16) msg = "완주 성공! 별을 더 모으러 다시 도전해볼까요?";
+    else if(total < 22) msg = "정말 잘했어요! 조금만 더 다듬으면 완벽해요!";
+    setMascot(document.getElementById('finalMascot'), 'fox', 'happy');
+    document.getElementById('finalMsg').textContent = msg;
+    return true;
+  }
+  return false;
+}
+
+/* Update map button behavior: if all stages cleared, offer final screen button */
+const originalMapBtnHandler = document.getElementById('mapBtn');
+document.getElementById('mapBtn').addEventListener('click', ()=>{
+  if(checkFinal()){
+    playFanfare();
+    spawnConfetti(30);
+    showScreen('final');
+  }
+});
+
+document.getElementById('restartBtn').addEventListener('click', ()=>{
+  playClick();
+  state.stageStars = new Array(stagesData.length).fill(0);
+  state.unlocked = new Array(stagesData.length).fill(false);
+  state.unlocked[0] = true;
+  renderMap();
+  showScreen('map');
+});
+
+/* =========================================================
+   CONFETTI
+   ========================================================= */
+function spawnConfetti(n=12){
+  const emojis = ['⭐','🎉','✨','🌟','🎊'];
+  for(let i=0;i<n;i++){
+    const el = document.createElement('div');
+    el.className='confetti';
+    el.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+    el.style.left = Math.random()*100+'vw';
+    el.style.animationDuration = (1.6+Math.random()*1.4)+'s';
+    el.style.fontSize = (14+Math.random()*14)+'px';
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(), 3200);
+  }
+}
+</script>
+</body>
+</html>
